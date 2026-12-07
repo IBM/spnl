@@ -141,9 +141,13 @@ jobs:
     strategy:
       matrix:
         platform:
-          - runner: macos-14
+          # macos-14 runners were retired by GitHub; macos-latest is arm64.
+          # The x86_64 wheel is cross-compiled on the arm64 host
+          # (clang -arch x86_64), as polars and other maturin users do
+          # since the macos-13 Intel runners were retired.
+          - runner: macos-latest
             target: x86_64
-          - runner: macos-14
+          - runner: macos-latest
             target: aarch64
     steps:
       - uses: actions/checkout@v7
