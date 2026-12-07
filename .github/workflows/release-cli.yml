@@ -3,8 +3,12 @@ name: Build and Publish CLI to Release
 on:
   release:
     types: [published]
-  # Uncomment for debugging:
   pull_request:
+    branches: [ main ]
+  # Runs on main populate the sccache cache on the default branch, which is
+  # the only cache scope other PRs can restore from (PR-created caches are
+  # isolated to that PR's re-runs). Without this, every PR starts cold.
+  push:
     branches: [ main ]
 
 # Cancel any prior runs for this workflow and this PR (or branch)
@@ -24,6 +28,9 @@ env:
 
 jobs:
   build-and-upload:
+    # Skip on push to main: only build-cuda is needed there (cache warmer);
+    # these platforms are already smoke-tested on PRs.
+    if: github.event_name != 'push'
     name: Build ${{ matrix.platform.name }}
     runs-on: ${{ matrix.platform.runner }}
     strategy:
