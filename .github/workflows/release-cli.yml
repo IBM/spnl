@@ -441,6 +441,16 @@ jobs:
       CUDA_COMPUTE_CAP: ${{ matrix.platform.cuda_compute_cap }}
       # CUDA_NVCC_FLAGS: Commented out - causes GCC errors when mistralrs build script passes it incorrectly
       # CUDA_NVCC_FLAGS: ${{ matrix.platform.cuda_nvcc_flags }}
+      # sccache: compile cache so the CUDA build is incremental across runs.
+      # The wrapper binary and cache dir live in the workspace (not $HOME) so
+      # the host-side actions/cache step can reach them — same reason the
+      # target/ cache below uses the workspace.
+      RUSTC_WRAPPER: ${{ github.workspace }}/.sccache/sccache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache/cache
+      # No debuginfo in the dev profile: the PR build is a smoke test, not
+      # something debugged on the runner. Shrinks the sccache cache ~3-4x
+      # (easing the 10GB repo cache budget) and speeds linking.
+      CARGO_PROFILE_DEV_DEBUG: 0
 
     steps:
       - name: Checkout repository
@@ -465,6 +475,18 @@ jobs:
           restore-keys: |
             cuda-build-${{ matrix.platform.features }}-
 
+      - name: Cache sccache
+        # sccache compile cache for the base cuda variant (the one that runs on
+        # PRs) so each PR only recompiles what changed instead of the whole
+        # dependency tree (~55 min from scratch). Same workspace trick as above.
+        if: matrix.platform.features == 'cuda'
+        uses: actions/cache@v6
+        with:
+          path: .sccache/cache
+          key: cuda-sccache-${{ matrix.platform.features }}-${{ matrix.platform.cuda_compute_cap }}
+          restore-keys: |
+            cuda-sccache-${{ matrix.platform.features }}-
+
       - name: Install build dependencies
         # Skip flash-attn variants on PRs (only run on release)
         if: github.event_name == 'release' || matrix.platform.features == 'cuda'
@@ -477,6 +499,19 @@ jobs:
           gcc --version
           echo "Git version:"
           git --version
+
+      - name: Install sccache
+        # Runs after Install build dependencies — the CUDA container image
+        # does not ship curl.
+        # Skip flash-attn variants on PRs (only run on release)
+        if: github.event_name == 'release' || matrix.platform.features == 'cuda'
+        shell: bash
+        run: |
+          mkdir -p .sccache
+          curl -sSfL https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-unknown-linux-musl.tar.gz \
+            | tar xz --strip-components=1 -C .sccache sccache-v0.10.0-x86_64-unknown-linux-musl/sccache
+          chmod +x .sccache/sccache
+          .sccache/sccache --version
 
       - name: Free up disk space
         # Skip flash-attn variants on PRs (only run on release)
@@ -518,6 +553,11 @@ jobs:
           echo "CUDA_NVCC_FLAGS: $CUDA_NVCC_FLAGS"
           cargo build --manifest-path crates/spnl-cli/Cargo.toml --target-dir target --features $FEATURES,bench,rag,k8s,gce,spnl-api $BUILD_RELEASE_ARG \
             --target $TARGET
+
+          # Flush the sccache daemon so the cache files are complete on disk,
+          # and report the hit rate so it's visible in the logs.
+          .sccache/sccache --stop-server || true
+          .sccache/sccache --show-stats || true
 
       - name: Prepare binary
         # Skip flash-attn variants on PRs (only run on release)
