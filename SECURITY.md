@@ -1,11 +1,22 @@
-# Security
+# Security Policy
 
-## Reporting Security Issues
+## Overview
 
-**Please do not report security vulnerabilities through public GitHub issues.**
+> [!IMPORTANT]
+> **This repository is not maintained**.
 
-The easiest way to report a security issue is privately through GitHub [here](https://github.com/IBM/spnl/security/advisories/new).
+It is provided "as-is", without warranties or guarantees. Use it at your own risk. IBM does not monitor or remediate security issues in this repository.
 
-See [Privately reporting a security vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing/privately-reporting-a-security-vulnerability) for full instructions.
+## Reporting
 
-Alternatively, you can report them via e-mail or anonymous form to the IBM Product Security Incident Response Team (PSIRT) following the guidelines under the [IBM Security Vulnerability Management](https://www.ibm.com/support/pages/ibm-security-vulnerability-management) pages.
+Do not submit vulnerability reports for this repository. Issues, pull requests, or security reports will neither be triaged nor addressed.
+
+## Risk Notice
+
+This repository may contain vulnerabilities and may depend on outdated third-party components.
+
+Consumers should perform their own risk assessment and testing, including dependency scanning and SBOM generation (SPDX/CycloneDX).
+
+## License & Warranty
+
+This repository license governs permissible use. There is no support, no patches, and no coordinated disclosure process for this repo.
